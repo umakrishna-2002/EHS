@@ -1,49 +1,44 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" />
+  <meta name="referrer" content="no-referrer" />
   <meta name="theme-color" content="#0d9488" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="ArogyaTrack" />
-  <title>ArogyaTrack </title>
+  <title>ArogyaTrack — Menopause Care &amp; Daily Progress</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
-  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap"
-    rel="stylesheet" />
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="css/styles.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="vendor/lucide.min.js"></script>
+  <script src="vendor/supabase.js"></script>
 </head>
-
 <body>
-  <!-- Top Application Header -->
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-icon">
-          <i data-lucide="heart-pulse"></i>
-        </div>
+        <div class="brand-icon"><i data-lucide="heart-pulse"></i></div>
         <div>
           <span class="brand-name" data-i18n="appName">ArogyaTrack</span>
-          <span class="brand-tagline" data-i18n="appTagline">Daily Health &amp; Medicine Progress</span>
+          <span class="brand-tagline" data-i18n="appTagline">Menopause Care &amp; Daily Progress</span>
         </div>
       </div>
 
       <div class="header-controls">
-        <!-- Language Toggle -->
         <div class="lang-toggle" role="group" aria-label="Switch Language">
           <button id="btnLangEn" class="lang-btn active" onclick="setLanguage('en')">EN</button>
           <button id="btnLangTe" class="lang-btn" onclick="setLanguage('te')">తెలుగు</button>
         </div>
 
-        <!-- Sign In / Account Dropdown -->
         <div class="account-menu-wrap">
           <button id="btnAuthAction" class="btn-secondary" onclick="openAuthModal()">
             <i data-lucide="user-circle" style="width:16px;height:16px;"></i>
@@ -53,96 +48,86 @@
           <div id="accountDropdown" class="account-dropdown hidden">
             <button type="button" class="dropdown-item" onclick="goToProfileFromMenu()">
               <i data-lucide="id-card" style="width:15px;height:15px;"></i>
-              <span>My Profile</span>
+              <span data-i18n="tabProfile">My Profile</span>
             </button>
             <button type="button" class="dropdown-item danger" onclick="performSignOut()">
               <i data-lucide="log-out" style="width:15px;height:15px;"></i>
-              <span>Sign Out</span>
+              <span data-i18n="signOut">Sign Out</span>
             </button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Patient Navigation Bar (visible only in Patient View) -->
-    <nav id="patientNav" class="sub-nav" aria-label="Patient Navigation">
+    <nav id="patientNav" class="sub-nav hidden" aria-label="Patient Navigation">
       <div class="sub-nav-inner">
         <button class="nav-tab active" data-tab="checkin" onclick="setPatientTab('checkin')">
-          <i data-lucide="mic"></i>
-          <span data-i18n="tabCheckIn">Daily Check-in</span>
+          <i data-lucide="mic"></i><span data-i18n="tabCheckIn">Daily Check-in</span>
         </button>
         <button class="nav-tab" data-tab="medicines" onclick="setPatientTab('medicines')">
-          <i data-lucide="pill"></i>
-          <span data-i18n="tabMedicines">Medicines</span>
+          <i data-lucide="pill"></i><span data-i18n="tabMedicines">Medicines</span>
         </button>
         <button class="nav-tab" data-tab="visits" onclick="setPatientTab('visits')">
-          <i data-lucide="calendar-check"></i>
-          <span data-i18n="tabVisits">Visits</span>
+          <i data-lucide="calendar-check"></i><span data-i18n="tabVisits">Visits</span>
         </button>
         <button class="nav-tab" data-tab="brief" onclick="setPatientTab('brief')">
-          <i data-lucide="sparkles"></i>
-          <span data-i18n="tabBrief">Progress Brief</span>
+          <i data-lucide="sparkles"></i><span data-i18n="tabBrief">Progress Brief</span>
         </button>
         <button class="nav-tab" data-tab="reports" onclick="setPatientTab('reports')">
-          <i data-lucide="file-text"></i>
-          <span data-i18n="tabReports">Lab Reports</span>
+          <i data-lucide="file-text"></i><span data-i18n="tabReports">Lab Reports</span>
         </button>
         <button class="nav-tab" data-tab="profile" onclick="setPatientTab('profile')">
-          <i data-lucide="id-card"></i>
-          <span data-i18n="tabProfile">My Profile</span>
+          <i data-lucide="id-card"></i><span data-i18n="tabProfile">My Profile</span>
         </button>
       </div>
     </nav>
   </header>
 
-  <!-- Main Content Container -->
   <main id="appMain" class="app-main"></main>
 
-  <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Supabase Auth Modal -->
+  <!-- Sign in / Create account -->
   <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="authTitle">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-        <h2 style="font-size:1.15rem;font-weight:700;">Welcome to ArogyaTrack</h2>
-        <button type="button" class="btn-secondary" style="padding:4px 10px;" onclick="closeAuthModal()">✕</button>
+        <h2 id="authTitle" style="font-size:1.15rem;font-weight:700;" data-i18n="welcomeTitle">Welcome to ArogyaTrack</h2>
+        <button type="button" class="btn-secondary" style="padding:4px 10px;" aria-label="Close" onclick="closeAuthModal()">✕</button>
       </div>
-      <div id="authModeTabs" class="segmented-control" style="width:100%;margin-bottom:16px;">
-        <button type="button" id="tabSignIn" class="seg-btn active" style="flex:1;justify-content:center;"
-          onclick="setAuthMode('signin')">Sign In</button>
-        <button type="button" id="tabSignUp" class="seg-btn" style="flex:1;justify-content:center;"
-          onclick="setAuthMode('signup')">Create Account</button>
+      <div class="segmented-control" style="width:100%;margin-bottom:16px;">
+        <button type="button" id="tabSignIn" class="seg-btn active" style="flex:1;justify-content:center;" onclick="setAuthMode('signin')" data-i18n="signIn">Sign In</button>
+        <button type="button" id="tabSignUp" class="seg-btn" style="flex:1;justify-content:center;" onclick="setAuthMode('signup')" data-i18n="createAccount">Create Account</button>
       </div>
       <form id="authForm" onsubmit="handleAuthSubmit(event)" autocomplete="off" class="stack" style="gap:12px;">
         <div id="signUpFields" class="stack hidden" style="gap:12px;">
           <div>
-            <label class="form-label" for="authName">Full Name</label>
-            <input id="authName" type="text" autocomplete="off" class="text-input" placeholder="e.g. Lakshmi Devi" />
+            <label class="form-label" for="authName" data-i18n="fullName">Full Name</label>
+            <input id="authName" type="text" autocomplete="off" maxlength="200" class="text-input" />
           </div>
         </div>
         <div>
-          <label class="form-label" for="authPhone">Phone Number</label>
-          <input id="authPhone" type="tel" required pattern="[0-9+\-\s]{10,15}" autocomplete="off" class="text-input"
-            placeholder="e.g. 9848012345" />
+          <label class="form-label" for="authPhone" data-i18n="phoneNumber">Phone Number</label>
+          <input id="authPhone" type="tel" required pattern="[0-9+\-\s]{10,15}" autocomplete="off" class="text-input" placeholder="9848012345" />
         </div>
         <div>
-          <label class="form-label" for="authPassword">Password</label>
-          <input id="authPassword" type="password" required minlength="6" autocomplete="new-password" class="text-input"
-            placeholder="At least 6 characters" />
+          <label class="form-label" for="authPassword" data-i18n="password">Password</label>
+          <input id="authPassword" type="password" required minlength="8" autocomplete="current-password" class="text-input" />
         </div>
+        <label id="consentRow" class="consent-row hidden">
+          <input id="authConsent" type="checkbox" />
+          <span><span data-i18n="consentText">I agree to the Privacy Policy and allow my health information to be stored and shared with my doctor.</span>
+            <a href="privacy.html" target="_blank" rel="noopener" data-i18n="privacyLink">Privacy Policy</a></span>
+        </label>
         <button type="submit" id="authSubmitBtn" class="btn-primary" style="width:100%;">Sign In</button>
       </form>
       <p id="authError" style="color:var(--rose-600);font-size:0.84rem;margin-top:10px;display:none;"></p>
     </div>
   </div>
 
-  <!-- Scripts -->
   <script src="js/translations.js"></script>
-  <script src="js/mockData.js"></script>
+  <script src="js/utils.js"></script>
   <script src="js/supabaseClient.js"></script>
   <script src="js/patient.js"></script>
   <script src="js/app.js"></script>
 </body>
-
 </html>

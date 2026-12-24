@@ -1,20 +1,33 @@
-// Dedicated Doctor Portal Controller (doctor.html — completely separate from Patient Portal)
+// Doctor Portal controller (doctor.html) — completely separate session from the patient portal
+
+const initialUrlParams = new URLSearchParams(window.location.search);
 
 window.appState = {
   lang: "en",
-  selectedPatientId: "p1",
-  selectedDoctorVisitId: null,
+  selectedPatientId: initialUrlParams.get("patient") || null,
+  selectedDoctorVisitId: initialUrlParams.get("visit") || null,
   showOriginalRows: {},
   user: null,
   profile: null,
-  livePatients: null
+  livePatients: null,
+  loading: true
 };
 
-function getActivePatients() {
-  if (window.appState.user && Array.isArray(window.appState.livePatients)) {
-    return window.appState.livePatients;
+function syncDoctorUrl(patientId, visitId) {
+  try {
+    const url = new URL(window.location.href);
+    if (patientId) url.searchParams.set("patient", String(patientId));
+    else url.searchParams.delete("patient");
+    if (visitId) url.searchParams.set("visit", String(visitId));
+    else url.searchParams.delete("visit");
+    window.history.replaceState(null, "", url.pathname + url.search);
+  } catch (err) {
+    // Ignore history errors on restricted origins (e.g. file://)
   }
-  return [];
+}
+
+function getActivePatients() {
+  return Array.isArray(window.appState.livePatients) ? window.appState.livePatients : [];
 }
 
 function showToast(message) {
@@ -22,15 +35,12 @@ function showToast(message) {
   toast.textContent = message;
   toast.classList.remove("hidden");
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => {
-    toast.classList.add("hidden");
-  }, 3000);
+  window._toastTimer = setTimeout(() => toast.classList.add("hidden"), 3500);
 }
 
 function toggleDoctorMenu() {
   if (!window.appState.user) return;
-  const menu = document.getElementById("doctorDropdown");
-  if (menu) menu.classList.toggle("hidden");
+  document.getElementById("doctorDropdown").classList.toggle("hidden");
 }
 
 function closeDoctorDropdown() {
@@ -39,17 +49,27 @@ function closeDoctorDropdown() {
 }
 
 document.addEventListener("click", (e) => {
-  if (!e.target.closest(".account-menu-wrap")) {
-    closeDoctorDropdown();
-  }
+  if (!e.target.closest(".account-menu-wrap")) closeDoctorDropdown();
 });
 
-async function doctorSignOut() {
-  closeDoctorDropdown();
-  await sbSignOut();
+function resetDoctorSession() {
   window.appState.user = null;
   window.appState.profile = null;
   window.appState.livePatients = null;
+  window.appState.selectedPatientId = null;
+  window.appState.selectedDoctorVisitId = null;
+  window._loggedInitialView = false;
+  syncDoctorUrl(null, null);
+}
+
+async function doctorSignOut() {
+  closeDoctorDropdown();
+  try {
+    await sbSignOut();
+  } catch (err) {
+    console.error(err);
+  }
+  resetDoctorSession();
   showToast("Signed out.");
   renderApp();
 }
@@ -61,20 +81,21 @@ async function handleDoctorLogin(event) {
   errEl.style.display = "none";
   btn.disabled = true;
 
-  const phone = document.getElementById("docPhone").value.trim();
-  const password = document.getElementById("docPassword").value;
-
   try {
-    const user = await sbSignIn(phone, password);
+    const user = await sbSignIn(
+      document.getElementById("docPhone").value.trim(),
+      document.getElementById("docPassword").value
+    );
     const profile = await sbGetProfile(user.id);
     if (!profile || profile.role !== "doctor") {
       await sbSignOut();
-      throw new Error("Access restricted: this portal is for authorized doctor accounts only.");
+      throw userError("Access restricted: this portal is for authorized doctor accounts only.");
     }
-    showToast(`Welcome, ${profile.full_name}!`);
+    window.appState.loading = true;
+    renderApp();
     await refreshLiveData();
   } catch (err) {
-    errEl.textContent = err.message || "Sign in failed.";
+    errEl.textContent = friendlyError(err);
     errEl.style.display = "block";
   } finally {
     btn.disabled = false;
@@ -82,36 +103,61 @@ async function handleDoctorLogin(event) {
 }
 
 async function refreshLiveData() {
-  const { data } = await sb.auth.getSession();
-  const sessionUser = data.session ? data.session.user : null;
-
-  if (sessionUser) {
-    const profile = await sbGetProfile(sessionUser.id);
-    if (!profile || profile.role !== "doctor") {
-      // Do not allow patient sessions into doctor.html
-      window.appState.user = null;
-      window.appState.profile = null;
-      window.appState.livePatients = null;
-    } else {
-      window.appState.user = sessionUser;
-      window.appState.profile = profile;
-      try {
-        const live = await sbLoadLivePatients();
-        window.appState.livePatients = live;
-        if (live.length > 0 && !live.some((p) => p.id === window.appState.selectedPatientId)) {
-          window.appState.selectedPatientId = live[0].id;
-        }
-      } catch (err) {
-        showToast("DB Load Error: " + err.message);
-      }
+  try {
+    const { data } = await sb.auth.getSession();
+    const user = data.session ? data.session.user : null;
+    if (!user) {
+      resetDoctorSession();
+      return;
     }
-  } else {
-    window.appState.user = null;
-    window.appState.profile = null;
-    window.appState.livePatients = null;
-  }
 
-  renderApp();
+    const profile = await sbGetProfile(user.id);
+    if (!profile || profile.role !== "doctor") {
+      await sbSignOut(); // never let a patient session into the doctor portal
+      resetDoctorSession();
+      return;
+    }
+
+    const previousId = window.appState.selectedPatientId;
+    const live = await sbLoadPatientsLite();
+    window.appState.user = user;
+    window.appState.profile = profile;
+    window.appState.livePatients = live;
+    const selected = live.find((p) => p.id === previousId) || live[0] || null;
+    window.appState.selectedPatientId = selected ? selected.id : null;
+    if (selected && (!previousId || previousId !== selected.id)) {
+      window.appState.selectedDoctorVisitId = null;
+    }
+    syncDoctorUrl(window.appState.selectedPatientId, window.appState.selectedDoctorVisitId);
+    if (selected && !window._loggedInitialView) {
+      window._loggedInitialView = true;
+      sbLogPatientView(selected.dbId);
+    }
+  } catch (err) {
+    showToast(friendlyError(err));
+  } finally {
+    window.appState.loading = false;
+    renderApp();
+  }
+}
+
+// Pick up new patient check-ins without a manual refresh (once a minute, only while the tab is visible).
+async function pollSelectedVisit() {
+  if (document.visibilityState !== "visible" || !window.appState.user || doctorBusy) return;
+  const patient = getActivePatients().find((p) => p.id === window.appState.selectedPatientId);
+  if (!patient) return;
+  const visit =
+    patient.visits.find((v) => String(v.id) === String(window.appState.selectedDoctorVisitId)) || patient.activeVisit;
+  if (!visit || !visit.loaded || visit.status !== "active") return;
+
+  const before = JSON.stringify(visit.logs.map((l) => [l.id, l.date, l.english, l.telugu, l.legPain, l.hotFlashes, l.bloating, l.headache, l.mood, l.sleep, l.energy]));
+  try {
+    await sbLoadVisitDetail(patient, visit);
+  } catch (err) {
+    return;
+  }
+  const after = JSON.stringify(visit.logs.map((l) => [l.id, l.date, l.english, l.telugu, l.legPain, l.hotFlashes, l.bloating, l.headache, l.mood, l.sleep, l.energy]));
+  if (before !== after) renderApp();
 }
 
 function renderDoctorLoginGate(container) {
@@ -125,57 +171,60 @@ function renderDoctorLoginGate(container) {
             <p style="font-size:0.85rem;color:var(--text-secondary);">Authorized clinicians only</p>
           </div>
         </div>
-
         <form onsubmit="handleDoctorLogin(event)" autocomplete="off" class="stack" style="gap:14px;">
           <div>
             <label class="form-label" for="docPhone">Registered Phone Number</label>
-            <input id="docPhone" type="tel" required pattern="[0-9+\-\s]{10,15}" autocomplete="off" class="text-input" placeholder="e.g. 9999999999" />
+            <input id="docPhone" type="tel" required pattern="[0-9+\\-\\s]{10,15}" autocomplete="off" class="text-input" />
           </div>
           <div>
             <label class="form-label" for="docPassword">Password</label>
-            <input id="docPassword" type="password" required minlength="6" autocomplete="new-password" class="text-input" placeholder="Enter your password" />
+            <input id="docPassword" type="password" required autocomplete="current-password" class="text-input" />
           </div>
           <button type="submit" id="docLoginBtn" class="btn-primary" style="width:100%;">Sign In to Clinical Portal</button>
         </form>
         <p id="docLoginError" style="color:var(--rose-600);font-size:0.84rem;margin-top:12px;display:none;"></p>
       </div>
-    </div>
-  `;
+    </div>`;
 }
 
 function renderApp() {
-  const { user, profile } = window.appState;
+  const { user, profile, loading } = window.appState;
   const label = document.getElementById("doctorAuthLabel");
   const btn = document.getElementById("btnDoctorAuth");
   const chevron = document.getElementById("doctorChevron");
 
   if (user && profile) {
     label.textContent = profile.full_name || "Doctor";
-    btn.style.borderColor = "var(--teal-600)";
-    btn.style.color = "var(--teal-700)";
-    btn.style.background = "var(--teal-50)";
-    if (chevron) chevron.classList.remove("hidden");
+    btn.classList.add("signed-in");
+    chevron.classList.remove("hidden");
   } else {
     label.textContent = "Doctor Sign In";
-    btn.style.borderColor = "";
-    btn.style.color = "";
-    btn.style.background = "";
-    if (chevron) chevron.classList.add("hidden");
+    btn.classList.remove("signed-in");
+    chevron.classList.add("hidden");
     closeDoctorDropdown();
   }
 
   const main = document.getElementById("doctorMain");
-  if (!user || !profile) {
+  if (loading) {
+    main.innerHTML = `<div class="card" style="text-align:center;padding:40px;color:var(--text-secondary);">${esc(t("loading"))}</div>`;
+  } else if (!user || !profile) {
     renderDoctorLoginGate(main);
   } else {
     renderDoctorView(main);
   }
 
-  if (typeof lucide !== "undefined") {
-    lucide.createIcons();
-  }
+  if (typeof lucide !== "undefined") lucide.createIcons();
 }
 
+sb.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT" && window.appState.user) {
+    resetDoctorSession();
+    renderApp();
+  }
+});
+
 document.addEventListener("DOMContentLoaded", () => {
+  renderApp();
   refreshLiveData();
+  setInterval(pollSelectedVisit, 60000);
 });

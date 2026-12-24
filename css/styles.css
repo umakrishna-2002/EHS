@@ -655,8 +655,11 @@ textarea.input-area:focus {
 }
 
 .patient-select-card {
+  display: block;
   width: 100%;
   text-align: left;
+  text-decoration: none;
+  color: inherit;
   background: var(--surface);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
@@ -918,6 +921,39 @@ table.log-table th {
 
 .dropdown-item.danger:hover {
   background: var(--rose-50);
+}
+
+/* Signed-in account button & consent row */
+.btn-secondary.signed-in {
+  border-color: var(--teal-600);
+  color: var(--teal-700);
+  background: var(--teal-50);
+}
+
+.consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.consent-row input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.consent-row a {
+  color: var(--teal-700);
+  font-weight: 600;
+}
+
+a {
+  color: var(--teal-700);
 }
 
 /* Modal & Text Inputs */
