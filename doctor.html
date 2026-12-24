@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d9488" />
+  <title>ArogyaTrack Clinical — Doctor Portal</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <!-- Dedicated Doctor Portal Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="stethoscope"></i>
+        </div>
+        <div>
+          <span class="brand-name">ArogyaTrack Clinical</span>
+          <span class="brand-tagline">Doctor Follow-Up &amp; Patient Insights</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Doctor Account Dropdown -->
+        <div class="account-menu-wrap">
+          <button id="btnDoctorAuth" class="btn-secondary" onclick="toggleDoctorMenu()">
+            <i data-lucide="user-circle" style="width:16px;height:16px;"></i>
+            <span id="doctorAuthLabel">Doctor Sign In</span>
+            <i id="doctorChevron" data-lucide="chevron-down" class="hidden" style="width:14px;height:14px;"></i>
+          </button>
+          <div id="doctorDropdown" class="account-dropdown hidden">
+            <button type="button" class="dropdown-item danger" onclick="doctorSignOut()">
+              <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main id="doctorMain" class="app-main"></main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/translations.js"></script>
+  <script src="js/mockData.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/doctor.js"></script>
+  <script src="js/doctorApp.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "ArogyaTrack — Menopause Care & Daily Progress",
+  "short_name": "ArogyaTrack",
+  "description": "Bilingual (English & Telugu) daily health check-in and doctor follow-up portal.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f9f9",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

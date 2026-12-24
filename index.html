@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ArogyaTrack" />
+  <title>ArogyaTrack </title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+
+<body>
+  <!-- Top Application Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="heart-pulse"></i>
+        </div>
+        <div>
+          <span class="brand-name" data-i18n="appName">ArogyaTrack</span>
+          <span class="brand-tagline" data-i18n="appTagline">Daily Health &amp; Medicine Progress</span>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <!-- Language Toggle -->
+        <div class="lang-toggle" role="group" aria-label="Switch Language">
+          <button id="btnLangEn" class="lang-btn active" onclick="setLanguage('en')">EN</button>
+          <button id="btnLangTe" class="lang-btn" onclick="setLanguage('te')">తెలుగు</button>
+        </div>
+
+        <!-- Sign In / Account Dropdown -->
+        <div class="account-menu-wrap">
+          <button id="btnAuthAction" class="btn-secondary" onclick="openAuthModal()">
+            <i data-lucide="user-circle" style="width:16px;height:16px;"></i>
+            <span id="authBtnLabel">Sign In</span>
+            <i id="authChevron" data-lucide="chevron-down" class="hidden" style="width:14px;height:14px;"></i>
+          </button>
+          <div id="accountDropdown" class="account-dropdown hidden">
+            <button type="button" class="dropdown-item" onclick="goToProfileFromMenu()">
+              <i data-lucide="id-card" style="width:15px;height:15px;"></i>
+              <span>My Profile</span>
+            </button>
+            <button type="button" class="dropdown-item danger" onclick="performSignOut()">
+              <i data-lucide="log-out" style="width:15px;height:15px;"></i>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Patient Navigation Bar (visible only in Patient View) -->
+    <nav id="patientNav" class="sub-nav" aria-label="Patient Navigation">
+      <div class="sub-nav-inner">
+        <button class="nav-tab active" data-tab="checkin" onclick="setPatientTab('checkin')">
+          <i data-lucide="mic"></i>
+          <span data-i18n="tabCheckIn">Daily Check-in</span>
+        </button>
+        <button class="nav-tab" data-tab="medicines" onclick="setPatientTab('medicines')">
+          <i data-lucide="pill"></i>
+          <span data-i18n="tabMedicines">Medicines</span>
+        </button>
+        <button class="nav-tab" data-tab="visits" onclick="setPatientTab('visits')">
+          <i data-lucide="calendar-check"></i>
+          <span data-i18n="tabVisits">Visits</span>
+        </button>
+        <button class="nav-tab" data-tab="brief" onclick="setPatientTab('brief')">
+          <i data-lucide="sparkles"></i>
+          <span data-i18n="tabBrief">Progress Brief</span>
+        </button>
+        <button class="nav-tab" data-tab="reports" onclick="setPatientTab('reports')">
+          <i data-lucide="file-text"></i>
+          <span data-i18n="tabReports">Lab Reports</span>
+        </button>
+        <button class="nav-tab" data-tab="profile" onclick="setPatientTab('profile')">
+          <i data-lucide="id-card"></i>
+          <span data-i18n="tabProfile">My Profile</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="appMain" class="app-main"></main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Supabase Auth Modal -->
+  <div id="authModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeAuthModal()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <h2 style="font-size:1.15rem;font-weight:700;">Welcome to ArogyaTrack</h2>
+        <button type="button" class="btn-secondary" style="padding:4px 10px;" onclick="closeAuthModal()">✕</button>
+      </div>
+      <div id="authModeTabs" class="segmented-control" style="width:100%;margin-bottom:16px;">
+        <button type="button" id="tabSignIn" class="seg-btn active" style="flex:1;justify-content:center;"
+          onclick="setAuthMode('signin')">Sign In</button>
+        <button type="button" id="tabSignUp" class="seg-btn" style="flex:1;justify-content:center;"
+          onclick="setAuthMode('signup')">Create Account</button>
+      </div>
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" autocomplete="off" class="stack" style="gap:12px;">
+        <div id="signUpFields" class="stack hidden" style="gap:12px;">
+          <div>
+            <label class="form-label" for="authName">Full Name</label>
+            <input id="authName" type="text" autocomplete="off" class="text-input" placeholder="e.g. Lakshmi Devi" />
+          </div>
+        </div>
+        <div>
+          <label class="form-label" for="authPhone">Phone Number</label>
+          <input id="authPhone" type="tel" required pattern="[0-9+\-\s]{10,15}" autocomplete="off" class="text-input"
+            placeholder="e.g. 9848012345" />
+        </div>
+        <div>
+          <label class="form-label" for="authPassword">Password</label>
+          <input id="authPassword" type="password" required minlength="6" autocomplete="new-password" class="text-input"
+            placeholder="At least 6 characters" />
+        </div>
+        <button type="submit" id="authSubmitBtn" class="btn-primary" style="width:100%;">Sign In</button>
+      </form>
+      <p id="authError" style="color:var(--rose-600);font-size:0.84rem;margin-top:10px;display:none;"></p>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/translations.js"></script>
+  <script src="js/mockData.js"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/patient.js"></script>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
